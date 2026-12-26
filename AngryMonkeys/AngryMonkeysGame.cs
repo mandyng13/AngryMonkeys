@@ -65,7 +65,7 @@ public class AngryMonkeysGame() : Core("AngryMonkeys", 1700, 950)
             // Todo: add a rigidbody with mass 10
             new RigidBody(10),
             // Todo: add a triangleCollider with the corners (-70, 35), (70, 35) and (0, -35)
-            new TriangleCollider(new Vector2(-70, 35), new Vector2(0, -35), new Vector2(70, 35))
+            new TriangleCollider(new Vector2(-70, 35), new Vector2(70, 35), new Vector2(0, -35))
         ]);
 
         var baseY = Graphics.GraphicsDevice.Viewport.Height - 300;

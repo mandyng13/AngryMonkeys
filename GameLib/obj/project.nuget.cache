@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "Am/zWTXS3ec=",
+  "dgSpecHash": "INKvsOLjCtA=",
   "success": true,
-  "projectFilePath": "/Users/mang/Downloads/AngryMonkeys/GameLib/GameLib.csproj",
+  "projectFilePath": "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/GameLib/GameLib.csproj",
   "expectedPackageFiles": [
     "/Users/mang/.nuget/packages/monogame.framework.desktopgl/3.8.6.1/monogame.framework.desktopgl.3.8.6.1.nupkg.sha512",
     "/Users/mang/.nuget/packages/monogame.library.openal/1.24.3.4/monogame.library.openal.1.24.3.4.nupkg.sha512",

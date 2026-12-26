@@ -4,39 +4,65 @@ namespace GameLib.Physics;
 
 public class Contact
 {
-    public Collider[] Colliders { get; private set; } = new Collider[2];
-    public Vector2 Normal { get; private set; }
+    public Collider IncidentCollider { get; }
+    public Collider ReferenceCollider { get; }
+    
+    public Vector2 Normal { get; }
+    public Vector2 Tangent { get; }
     public Vector2 RelativeVelocity { get; set; }
     public float SeparatingVelocity { get; set; }
     public float Elasticity { get; private set; }
-    public Vector2 ContactPoint { get; private set; }
-    public Vector2 IncidentLeverArm { get;  private set; }
-    public Vector2 ReferenceLeverArm { get;  private set; }
+    public float StaticFriction { get; private set; }
+    public float DynamicFriction { get; private set; }
+    public float RPerpIncDotN { get; }
+    public float RPerpRefDotN { get; }
+    public float RPerpIncDotT { get; }
+    public float RPerpRefDotT { get; }
+    public float EffectiveMassN { get; }
+    public float EffectiveMassT { get; }
 
-    public Contact(Vector2 normal, Vector2 contactPoint,Collider incidentCollider, Collider referenceCollider)
+    private readonly Vector2 _rPerpIncident;
+    private readonly Vector2 _rPerpReference;
+    
+    public Contact(Vector2 point, Vector2 normal, Collider incidentCollider, Collider referenceCollider)
     {
-        Colliders[0] = incidentCollider;
-        Colliders[1] = referenceCollider;
+        IncidentCollider = incidentCollider;
+        ReferenceCollider = referenceCollider;
         Normal = normal; 
-        Elasticity = (referenceCollider.Elasticity + incidentCollider.Elasticity) / 2;
-        ContactPoint = contactPoint;
-        
-        IncidentLeverArm = PhysicsWorld.PixelToMeter(contactPoint - incidentCollider.Position);
-        ReferenceLeverArm = PhysicsWorld.PixelToMeter(contactPoint - referenceCollider.Position);
-        
-        var incidentLeverArmPerpendicular = new Vector2(-IncidentLeverArm.Y, IncidentLeverArm.X);
-        var referenceLeverArmPerpendicular = new Vector2(-ReferenceLeverArm.Y, ReferenceLeverArm.X);
-        
-        var incidentAngularVelocity = incidentCollider.RigidBody?.AngularVelocity ?? 0f;
-        var referenceAngularVelocity = referenceCollider.RigidBody?.AngularVelocity ?? 0f;
-        
-        var incidentVelocity = incidentCollider.RigidBody?.Velocity ?? Vector2.Zero;
-        var referenceVelocity = referenceCollider.RigidBody?.Velocity ?? Vector2.Zero;
-        
-        var incidentContactVelocity = incidentVelocity + incidentAngularVelocity * incidentLeverArmPerpendicular;
-        var referenceContactVelocity = referenceVelocity + referenceAngularVelocity * referenceLeverArmPerpendicular;
+        Tangent = new Vector2(normal.Y, -normal.X);
+        Elasticity = (referenceCollider.Elasticity + incidentCollider.Elasticity) * 0.5f;
+        StaticFriction = (referenceCollider.StaticFriction + incidentCollider.StaticFriction) * 0.5f;
+        DynamicFriction = (referenceCollider.DynamicFriction + incidentCollider.DynamicFriction) * 0.5f;
 
-        RelativeVelocity = incidentContactVelocity - referenceContactVelocity;
+        var rIncident = PhysicsWorld.PixelToMeter(point - incidentCollider.Position); 
+        _rPerpIncident = new Vector2(-rIncident.Y, rIncident.X);
+        var rReference = PhysicsWorld.PixelToMeter(point - referenceCollider.Position);
+        _rPerpReference = new Vector2(-rReference.Y, rReference.X);
+
+        RPerpIncDotN = Vector2.Dot(_rPerpIncident, Normal);
+        RPerpRefDotN = Vector2.Dot(_rPerpReference, Normal);
+        RPerpIncDotT = Vector2.Dot(_rPerpIncident, Tangent);
+        RPerpRefDotT = Vector2.Dot(_rPerpReference, Tangent);
+        
+        var invertedMassSum = (incidentCollider.RigidBody?.InvertedMass ?? 0) + (referenceCollider.RigidBody?.InvertedMass ?? 0);
+        var invertedInertiaSumN = (incidentCollider.RigidBody?.InvertedInertia * RPerpIncDotN * RPerpIncDotN ?? 0) +
+                                  (referenceCollider.RigidBody?.InvertedInertia * RPerpRefDotN * RPerpRefDotN ?? 0);
+        EffectiveMassN = 1 / (invertedMassSum + invertedInertiaSumN);
+        
+        var invertedInertiaSumT = (incidentCollider.RigidBody?.InvertedInertia * RPerpIncDotT * RPerpIncDotT ?? 0) +
+                                  (referenceCollider.RigidBody?.InvertedInertia * RPerpRefDotT * RPerpRefDotT ?? 0);
+        EffectiveMassT = 1 / (invertedMassSum + invertedInertiaSumT);
+        
+        CalculateVelocities();
+    }
+
+    public void CalculateVelocities()
+    {
+        var incidentVelocity = IncidentCollider.RigidBody?.Velocity ?? Vector2.Zero;
+        var incidentAngularVelocity = IncidentCollider.RigidBody?.AngularVelocity ?? 0;
+        var referenceVelocity = ReferenceCollider.RigidBody?.Velocity ?? Vector2.Zero;
+        var referenceAngularVelocity = ReferenceCollider.RigidBody?.AngularVelocity ?? 0;
+        RelativeVelocity = incidentVelocity + incidentAngularVelocity * _rPerpIncident - (referenceVelocity + referenceAngularVelocity * _rPerpReference);
         SeparatingVelocity = Vector2.Dot(Normal, RelativeVelocity);
     }
 }

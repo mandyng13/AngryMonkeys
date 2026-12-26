@@ -1,4 +1,3 @@
-using System;
 using GameLib.Engine;
 using Microsoft.Xna.Framework;
 
@@ -13,42 +12,43 @@ namespace GameLib.Physics;
 public class RigidBody(float mass) : Component
 {
     public Vector2 Velocity { get; set; } = Vector2.Zero;
+    public float AngularVelocity { get; set; }
     public Vector2 Force { get; private set; } = Vector2.Zero;
     public Vector2 Acceleration { get; private set; } = Vector2.Zero;
-
+    public float AngularDrag { get; private set; } = 3f;
+    
     public float Mass { get; } = mass;
     public float InvertedMass { get; } = 1 / mass;
-
     public float Inertia { get; private set; }
-    public float AngularVelocity { get; set; } = 0f;
-    public float AngularDrag { get; set; } = 0f;
+    public float InvertedInertia { get; private set; } 
 
     public void Update(float deltaTime)
     {
         Acceleration = Force / Mass;
 
+        AngularVelocity -= AngularDrag * AngularVelocity * deltaTime;
         GameObject.Position = PositionFromKinematicEquation(deltaTime);
-        Velocity = VelocityFromKinematicEquation(deltaTime);
-        Force = Vector2.Zero;
-        
         GameObject.Rotation += AngularVelocity * deltaTime;
-        AngularVelocity *= MathF.Exp(-AngularDrag * deltaTime);
-    }
-    
-    public void AddRotationImpulse(float impulse)
-    {
-        AngularVelocity += impulse / Inertia;
+        Velocity += Acceleration * deltaTime;
+        
+        Force = Vector2.Zero;
     }
 
     public void AddImpulse(Vector2 impulseDirection, float magnitude)
     {
-        magnitude /= Mass;
+        magnitude *= InvertedMass;
         Velocity += impulseDirection * magnitude;
     }
 
     public void AddForce(Vector2 forceDirection, float magnitude)
     {
         AddForce(forceDirection * magnitude);
+    }
+
+    public void AddRotationImpulse(float magnitude)
+    {
+        magnitude /= Inertia;
+        AngularVelocity += magnitude;
     }
 
     private void AddForce(Vector2 newtonForce)
@@ -63,18 +63,12 @@ public class RigidBody(float mass) : Component
         return PhysicsWorld.MeterToPixel(acceleratedMoveDistance + velocityMoveDistance) + GameObject.Position;
     }
 
-    private Vector2 VelocityFromKinematicEquation(float deltaTime)
-    {
-        return Velocity + Acceleration * deltaTime;
-    }
-
     public override void Connect(GameObject gameObject)
     {
         PhysicsWorld.RigidBodies.Add(this);
         var collider = gameObject.GetComponent<Collider>();
-
-        Inertia = Mass * collider.InertiaFactor / 10000f;
-        
+        Inertia = collider.InertiaFactor * Mass;
+        InvertedInertia = 1 / Inertia;
         base.Connect(gameObject);
     }
 

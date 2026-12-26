@@ -16,9 +16,10 @@ public abstract class Collider : Component
     public byte CollisionMask { get; set; } = byte.MaxValue;
     public Vector2 Position => GameObject.Position;
 
-    public abstract float InertiaFactor { get; }
+    public abstract float InertiaFactor { get;  }
+    
     public float StaticFriction { get; set; } = 0.5f;
-    public float DynamicFriction { get; set; } = 0.3f;
+    public float DynamicFriction { get; set; } = 0.5f;
     
     public abstract BoundingBox GetAABB();
     

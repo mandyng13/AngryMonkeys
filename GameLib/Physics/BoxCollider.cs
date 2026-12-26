@@ -7,9 +7,13 @@ public class BoxCollider(float width, float height) : PolygonCollider
 {
     public float Width { get; private set; } = width;
     public float Height { get; private set; } = height;
-    
-    public override float InertiaFactor => (Width * Width +  Height * Height) / 12f;
 
+    public override float InertiaFactor => _inertiaFactor;
+
+    private readonly float _inertiaFactor = 1f / 12 *
+                                            (PhysicsWorld.PixelToMeter(width) * PhysicsWorld.PixelToMeter(width) +
+                                             PhysicsWorld.PixelToMeter(height) * PhysicsWorld.PixelToMeter(height));
+    
     public override Vector2[] GetCorners()
     {
         var rotatedRight = Vector2.UnitX;

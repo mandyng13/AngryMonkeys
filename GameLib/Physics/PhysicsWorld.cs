@@ -11,11 +11,14 @@ public class PhysicsWorld()
     public static readonly List<Collider> ActiveColliders = [];
     public static readonly List<RigidBody> RigidBodies = [];
     
+    private const float GravitationalAcceleration = 9.81f;
+    
     public void Update(double deltaTime)
     {
         var dt = (float)deltaTime;
         foreach (var g in RigidBodies)
         {
+            g.AddForce(new Vector2(0, 1), g.Mass * GravitationalAcceleration);
             g.Update(dt);
         }
     

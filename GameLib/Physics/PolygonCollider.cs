@@ -16,12 +16,10 @@ public abstract class PolygonCollider : Collider
     {
         var corners = GetCorners();
         var edges = new Edge[corners.Length];
-
         for (var i = 0; i < corners.Length; i++)
         {
             edges[i] = new Edge(corners[i], corners[(i + 1) % corners.Length]);
         }
-
         return edges;
     }
     

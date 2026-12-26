@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Xna.Framework;
+using Vector2 = Microsoft.Xna.Framework.Vector2;
 
 namespace GameLib.Physics;
 
@@ -17,13 +17,13 @@ public static class CollisionDetection
         var contacts = new List<Contact>();
         foreach (var broadCollisionPair in broadCollisionPairs)
         {
-            if (TryFindNarrowCollisionContact(broadCollisionPair.a, broadCollisionPair.b, out var contact))
-                contacts.Add(contact);
+            if (TryFindNarrowCollisionContact(broadCollisionPair.a, broadCollisionPair.b, out var collisionContacts))
+                contacts.AddRange(collisionContacts);
         }
 
         return contacts;
     }
-    
+
     private static List<(Collider a, Collider b)> FindBroadCollisionPairs(List<Collider> activeColliders)
     {
         var collidersSortedByY = activeColliders.OrderBy(collider => collider.GetAABB().MinY).ToArray();
@@ -56,9 +56,9 @@ public static class CollisionDetection
         return collisionPairs;
     }
 
-    private static bool TryFindNarrowCollisionContact(Collider a, Collider b, out Contact contact)
+    private static bool TryFindNarrowCollisionContact(Collider a, Collider b, out List<Contact> contacts)
     {
-        contact = (a, b) switch
+        contacts = (a, b) switch
         {
             (CircleCollider colA, CircleCollider colB) => FindNarrowCollisionContactCircleCircle(colA, colB),
             (CircleCollider colA, PolygonCollider colB) => FindNarrowCollisionContactCirclePolygon(colA, colB),
@@ -68,27 +68,26 @@ public static class CollisionDetection
                 $"There is not FindNarrowCollisionContact method for {a.GetType().Name}, {b.GetType().Name}!")
         };
         
-        return contact != null;
+        return contacts.Count > 0;
     }
-    
-    private static Contact FindNarrowCollisionContactCircleCircle(CircleCollider circleA, CircleCollider circleB)
+
+    private static List<Contact> FindNarrowCollisionContactCircleCircle(CircleCollider circleA, CircleCollider circleB)
     {
         var radSum = circleA.Radius + circleB.Radius;
         var distanceSquared = Vector2.DistanceSquared(circleA.Position, circleB.Position);
-        
         if (distanceSquared > radSum * radSum) 
-            return null;
+            return [];
         
         var normal = Vector2.Normalize(circleA.Position - circleB.Position);
         var contactPoint = circleB.Position + normal * circleB.Radius;
-        
-        return new Contact(normal, contactPoint, circleA, circleB);
+        return [new Contact(contactPoint, normal, circleA, circleB)];
     }
-    
-    private static Contact FindNarrowCollisionContactCirclePolygon(CircleCollider circle, PolygonCollider polygon)
+
+    private static List<Contact> FindNarrowCollisionContactCirclePolygon(CircleCollider circle, PolygonCollider polygon)
     {
         Collider referenceCollider = polygon;
         Collider incidentCollider = circle;
+        var contactPoint = new Vector2();
         var minCollisionDepth = float.MaxValue;
         var mtv = Vector2.Zero;
         
@@ -101,12 +100,13 @@ public static class CollisionDetection
             var minCircle = Vector2.Dot(edge.Normal, circle.Position) - circle.Radius;
             var collisionDepth = maxPolygon - minCircle;
             if (collisionDepth < 0)
-                return null;
+                return [];
 
             if (collisionDepth < minCollisionDepth)
             {
                 minCollisionDepth = collisionDepth;
                 mtv = edge.Normal;
+                contactPoint = circle.Position - edge.Normal * circle.Radius;
             }
         }
 
@@ -121,28 +121,25 @@ public static class CollisionDetection
             mtv = circleNormal;
             referenceCollider = circle;
             incidentCollider = polygon;
+            contactPoint = closestCornerToCircle;
         }
-        
-        var contactPoint = referenceCollider == circle
-            ? closestCornerToCircle 
-            : circle.Position - mtv * circle.Radius;
-        
-        return new Contact(mtv, contactPoint, incidentCollider, referenceCollider);
+
+        return [new Contact(contactPoint, mtv, incidentCollider, referenceCollider)];
     }
-    
-    private static Contact FindNarrowCollisionContactPolygonPolygon(PolygonCollider polygonA, PolygonCollider polygonB)
+
+    private static List<Contact> FindNarrowCollisionContactPolygonPolygon(PolygonCollider polygonA, PolygonCollider polygonB)
     {
-        Collider referenceCollider = null;
-        Collider incidentCollider = null;
+        PolygonCollider referenceCollider = null;
+        PolygonCollider incidentCollider = null;
+        var referenceEdge = new Edge();
         var minCollisionDepth = float.MaxValue;
         var mtv = Vector2.Zero;
-        var referenceEdgeIndex = -1;
-
+        
         var aCorners = polygonA.GetCorners();
         var bCorners = polygonB.GetCorners();
         var aEdges = polygonA.GetEdges();
         var bEdges = polygonB.GetEdges();
-
+        
         for (var i = 0; i < aEdges.Length; i++)
         {
             var edge = aEdges[i];
@@ -150,15 +147,15 @@ public static class CollisionDetection
             var minB = GetMinOnAxis(edge.Normal, bCorners);
             var collisionDepth = maxA - minB;
             if (collisionDepth < 0)
-                return null;
+                return [];
 
             if (collisionDepth < minCollisionDepth)
             {
                 minCollisionDepth = collisionDepth;
                 mtv = edge.Normal;
+                referenceEdge = edge;
                 referenceCollider = polygonA;
                 incidentCollider = polygonB;
-                referenceEdgeIndex = i;
             }
         }
 
@@ -169,91 +166,36 @@ public static class CollisionDetection
             var minA = GetMinOnAxis(edge.Normal, aCorners);
             var collisionDepth = maxB - minA;
             if (collisionDepth < 0)
-                return null;
-
+                return [];
+            
             if (collisionDepth < minCollisionDepth)
             {
                 minCollisionDepth = collisionDepth;
                 mtv = edge.Normal;
+                referenceEdge = edge;
                 referenceCollider = polygonB;
                 incidentCollider = polygonA;
-                referenceEdgeIndex = i;
             }
         }
 
-        // NEU: Referenzkante bestimmen
-        var referenceEdge = ((PolygonCollider)referenceCollider)
-            .GetEdges()[referenceEdgeIndex];
+        var incidentEdges = incidentCollider!.GetEdges();
+        var incidentCollisionEdge = incidentEdges.MinBy(e => Vector2.Dot(e.Normal, mtv));
+        var clippedIncidentEdge = incidentCollisionEdge.ClipToOtherEdge(referenceEdge);
+        
+        var contacts = new List<Contact>();
+        var referenceProjection = Vector2.Dot(referenceEdge.Corners[0], mtv);
 
-        // NEU: Inzidente Kante bestimmen
-        var incidentEdge = ((PolygonCollider)incidentCollider)
-            .GetEdges()
-            .MinBy(edge => Vector2.Dot(edge.Normal, mtv));
-
-        // NEU: Clipping
-        var referenceStart = referenceEdge.Corners[0];
-        var referenceEnd = referenceEdge.Corners[1];
-
-        var referenceTangent = Vector2.Normalize(referenceEnd - referenceStart);
-
-        var clippedPoints = incidentEdge.Corners.ToList();
-
-        clippedPoints = Clip(clippedPoints, referenceTangent, Vector2.Dot(referenceTangent, referenceStart));
-
-        clippedPoints = Clip(clippedPoints, -referenceTangent, Vector2.Dot(-referenceTangent, referenceEnd));
-
-        // NEU: Gültige Kontaktpunkte ermitteln
-        var referenceProjection = Vector2.Dot(mtv, referenceStart);
-
-        var contactPoints = clippedPoints
-            .Where(point => Vector2.Dot(mtv, point) <= referenceProjection)
-            .ToList();
-
-        if (contactPoints.Count == 0)
-            return null;
-
-        // NEU: Tiefsten Kontaktpunkt auswählen
-        var contactPoint = contactPoints.MinBy(point => Vector2.Dot(mtv, point));
-
-        return new Contact(mtv, contactPoint, incidentCollider, referenceCollider);
-    }
-    
-    private static List<Vector2> Clip(List<Vector2> points, Vector2 normal, float offset)
-    {
-        var clippedPoints = new List<Vector2>();
-
-        if (points.Count == 0)
-            return clippedPoints;
-
-        if (points.Count == 1)
+        foreach (var collisionPoint in clippedIncidentEdge.Corners)
         {
-            if (Vector2.Dot(normal, points[0]) - offset >= 0)
-                clippedPoints.Add(points[0]);
-
-            return clippedPoints;
+            if (Vector2.Dot(collisionPoint, mtv) <= referenceProjection)
+            {
+                contacts.Add(new Contact(collisionPoint, mtv, incidentCollider, referenceCollider));
+            }
         }
 
-        var a = points[0];
-        var b = points[1];
-
-        var distanceA = Vector2.Dot(normal, a) - offset;
-        var distanceB = Vector2.Dot(normal, b) - offset;
-
-        if (distanceA >= 0)
-            clippedPoints.Add(a);
-
-        if (distanceB >= 0)
-            clippedPoints.Add(b);
-
-        if (distanceA * distanceB < 0)
-        {
-            var t = distanceA / (distanceA - distanceB);
-            clippedPoints.Add(a + t * (b - a));
-        }
-
-        return clippedPoints;
+        return contacts;
     }
-    
+
     private static float GetMinOnAxis(Vector2 axis, Vector2[] coordinates)
     {
         var minDotProduct = float.MaxValue;

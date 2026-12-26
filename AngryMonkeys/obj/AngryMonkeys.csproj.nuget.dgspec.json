@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "/Users/mang/Downloads/AngryMonkeys/AngryMonkeys/AngryMonkeys.csproj": {}
+    "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/AngryMonkeys/AngryMonkeys.csproj": {}
   },
   "projects": {
-    "/Users/mang/Downloads/AngryMonkeys/AngryMonkeys/AngryMonkeys.csproj": {
+    "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/AngryMonkeys/AngryMonkeys.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/mang/Downloads/AngryMonkeys/AngryMonkeys/AngryMonkeys.csproj",
+        "projectUniqueName": "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/AngryMonkeys/AngryMonkeys.csproj",
         "projectName": "AngryMonkeys",
-        "projectPath": "/Users/mang/Downloads/AngryMonkeys/AngryMonkeys/AngryMonkeys.csproj",
+        "projectPath": "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/AngryMonkeys/AngryMonkeys.csproj",
         "packagesPath": "/Users/mang/.nuget/packages/",
-        "outputPath": "/Users/mang/Downloads/AngryMonkeys/AngryMonkeys/obj/",
+        "outputPath": "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/AngryMonkeys/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/Users/mang/.nuget/NuGet/NuGet.Config"
@@ -27,8 +27,8 @@
             "framework": "net9.0",
             "targetAlias": "net9.0",
             "projectReferences": {
-              "/Users/mang/Downloads/AngryMonkeys/GameLib/GameLib.csproj": {
-                "projectPath": "/Users/mang/Downloads/AngryMonkeys/GameLib/GameLib.csproj"
+              "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/GameLib/GameLib.csproj": {
+                "projectPath": "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/GameLib/GameLib.csproj"
               }
             }
           }
@@ -93,14 +93,14 @@
         }
       }
     },
-    "/Users/mang/Downloads/AngryMonkeys/GameLib/GameLib.csproj": {
+    "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/GameLib/GameLib.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/mang/Downloads/AngryMonkeys/GameLib/GameLib.csproj",
+        "projectUniqueName": "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/GameLib/GameLib.csproj",
         "projectName": "GameLib",
-        "projectPath": "/Users/mang/Downloads/AngryMonkeys/GameLib/GameLib.csproj",
+        "projectPath": "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/GameLib/GameLib.csproj",
         "packagesPath": "/Users/mang/.nuget/packages/",
-        "outputPath": "/Users/mang/Downloads/AngryMonkeys/GameLib/obj/",
+        "outputPath": "/Users/mang/Documents/Uni/GamePhysics/AngryMonkeys/GameLib/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/Users/mang/.nuget/NuGet/NuGet.Config"

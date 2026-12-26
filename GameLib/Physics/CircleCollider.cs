@@ -1,17 +1,12 @@
-using Microsoft.Xna.Framework;
-
 namespace GameLib.Physics;
 
-public class CircleCollider : Collider
+public class CircleCollider(float radius) : Collider
 {
-    public CircleCollider(float radius)
-    {
-        Radius = radius;
-    }
-    
-    public float Radius { get; private set; }
-    
-    public override float InertiaFactor => 0.5f * Radius * Radius;
+    public float Radius { get; } = radius;
+
+    public override float InertiaFactor => _inertiaFactor;
+
+    private readonly float _inertiaFactor = 1f / 2 * PhysicsWorld.PixelToMeter(radius) * PhysicsWorld.PixelToMeter(radius);
 
     public override BoundingBox GetAABB()
     {
