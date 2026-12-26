@@ -11,9 +11,12 @@ public class Contact
     public Vector2 Tangent { get; }
     public Vector2 RelativeVelocity { get; set; }
     public float SeparatingVelocity { get; set; }
+    public float TargetVelocity { get; private set; }
     public float Elasticity { get; private set; }
     public float StaticFriction { get; private set; }
     public float DynamicFriction { get; private set; }
+    public float AccumulatedNormalImpulse { get; set; } = 0f;
+    public float AccumulatedTangentImpulse { get; set; } = 0f;
     public float RPerpIncDotN { get; }
     public float RPerpRefDotN { get; }
     public float RPerpIncDotT { get; }
@@ -54,6 +57,7 @@ public class Contact
         EffectiveMassT = 1 / (invertedMassSum + invertedInertiaSumT);
         
         CalculateVelocities();
+        TargetVelocity = -Elasticity * SeparatingVelocity;
     }
 
     public void CalculateVelocities()
