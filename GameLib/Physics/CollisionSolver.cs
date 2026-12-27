@@ -11,14 +11,17 @@ public static class CollisionSolver
         var contacts = CollisionDetection.FindCollisions(activeColliders);
         foreach (var contact in contacts)
         {
-            contact.CalculateVelocities();
-            
-            if (contact.SeparatingVelocity > 0 )
-                continue;
-            
             contact.IncidentCollider.TriggerCollisionWith(contact.ReferenceCollider);
             contact.ReferenceCollider.TriggerCollisionWith(contact.IncidentCollider);
-            ResolveContact(contact);
+        }
+
+        for (var i = 0; i < 8; i++)
+        {
+            foreach (var contact in contacts)
+            {
+                contact.CalculateVelocities();
+                ResolveContact(contact);
+            }
         }
     }
 
