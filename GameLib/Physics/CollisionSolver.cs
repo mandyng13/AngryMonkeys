@@ -24,18 +24,31 @@ public static class CollisionSolver
 
     private static void ResolveContact(Contact contact)
     {
-        var normalImpulseMagnitude = -(1 + contact.Elasticity) * contact.SeparatingVelocity * contact.EffectiveMassN;
+        var deltaNormalImpulse = (contact.TargetVelocity - contact.SeparatingVelocity) * contact.EffectiveMassN;
+        var oldNormalImpulse = contact.AccumulatedNormalImpulse;
+        contact.AccumulatedNormalImpulse = MathF.Max(0, oldNormalImpulse + deltaNormalImpulse);
+        var normalImpulseMagnitude = contact.AccumulatedNormalImpulse - oldNormalImpulse;
         
         ApplyImpulses(contact, normalImpulseMagnitude, contact.Normal, contact.RPerpIncDotN, contact.RPerpRefDotN);
         
         contact.CalculateVelocities();
         
-        var frictionImpulseMagnitude = - Vector2.Dot(contact.RelativeVelocity, contact.Tangent) * contact.EffectiveMassT;
-        
-        if (MathF.Abs(frictionImpulseMagnitude) > normalImpulseMagnitude * contact.StaticFriction)
+        var deltaTangentImpulse = - Vector2.Dot(contact.RelativeVelocity, contact.Tangent) * contact.EffectiveMassT;
+        var oldTangentImpulse = contact.AccumulatedTangentImpulse;
+        var candidateImpulse = oldTangentImpulse + deltaTangentImpulse;
+        var maxStaticFriction = contact.AccumulatedNormalImpulse * contact.StaticFriction;
+
+        if (MathF.Abs(candidateImpulse) <= maxStaticFriction)
         {
-            frictionImpulseMagnitude = MathF.Sign(frictionImpulseMagnitude) * normalImpulseMagnitude * contact.DynamicFriction;
+            contact.AccumulatedTangentImpulse = candidateImpulse;
         }
+        else
+        {
+            var maxDynamicFriction = contact.AccumulatedNormalImpulse * contact.DynamicFriction;
+            contact.AccumulatedTangentImpulse = Math.Clamp(candidateImpulse, -maxDynamicFriction, maxDynamicFriction);
+        }
+        
+        var frictionImpulseMagnitude =  contact.AccumulatedTangentImpulse - oldTangentImpulse;
         
         ApplyImpulses(contact, frictionImpulseMagnitude, contact.Tangent, contact.RPerpIncDotT, contact.RPerpRefDotT);
     }
