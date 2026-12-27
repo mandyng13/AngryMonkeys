@@ -6,13 +6,14 @@ namespace GameLib.Physics;
 
 public static class CollisionSolver
 {
-    private const float BaumgarteFactor = 0.5f;
+    private const float BaumgarteFactor = 0.2f;
     
     public static void ResolveCollisions(List<Collider> activeColliders, float deltaTime)
     {
         var contacts = CollisionDetection.FindCollisions(activeColliders);
         foreach (var contact in contacts)
         {
+            contact.CorrectTargetVelocity(deltaTime);
             contact.IncidentCollider.TriggerCollisionWith(contact.ReferenceCollider);
             contact.ReferenceCollider.TriggerCollisionWith(contact.IncidentCollider);
         }

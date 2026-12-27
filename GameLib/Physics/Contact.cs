@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using System;
+using Microsoft.Xna.Framework;
 
 namespace GameLib.Physics;
 
@@ -71,5 +72,21 @@ public class Contact
         var referenceAngularVelocity = ReferenceCollider.RigidBody?.AngularVelocity ?? 0;
         RelativeVelocity = incidentVelocity + incidentAngularVelocity * _rPerpIncident - (referenceVelocity + referenceAngularVelocity * _rPerpReference);
         SeparatingVelocity = Vector2.Dot(Normal, RelativeVelocity);
+    }
+
+    public void CorrectTargetVelocity(float deltaTime)
+    {
+        var incidentAcceleration = IncidentCollider.RigidBody?.Acceleration ?? Vector2.Zero;
+        var referenceAcceleration = ReferenceCollider.RigidBody?.Acceleration ?? Vector2.Zero;
+        var relativeAcceleration = incidentAcceleration - referenceAcceleration;
+        var separatingAcceleration = Vector2.Dot(relativeAcceleration, Normal);
+        var accelerationVelocity = separatingAcceleration * deltaTime;
+
+        if (accelerationVelocity < 0)
+        {
+            TargetVelocity += Elasticity * accelerationVelocity;
+        }
+        
+        TargetVelocity = MathF.Max(0f, TargetVelocity);
     }
 }
