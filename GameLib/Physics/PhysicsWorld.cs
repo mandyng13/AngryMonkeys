@@ -22,7 +22,7 @@ public class PhysicsWorld()
             g.Update(dt);
         }
     
-        CollisionSolver.ResolveCollisions(ActiveColliders);
+        CollisionSolver.ResolveCollisions(ActiveColliders, dt);
     }
 
     public static float PixelToMeter(int pixels)

@@ -8,6 +8,7 @@ public class Contact
     public Collider ReferenceCollider { get; }
     
     public Vector2 Normal { get; }
+    public float CollisionDepth { get; }
     public Vector2 Tangent { get; }
     public Vector2 RelativeVelocity { get; set; }
     public float SeparatingVelocity { get; set; }
@@ -17,6 +18,7 @@ public class Contact
     public float DynamicFriction { get; private set; }
     public float AccumulatedNormalImpulse { get; set; } = 0f;
     public float AccumulatedTangentImpulse { get; set; } = 0f;
+    
     public float RPerpIncDotN { get; }
     public float RPerpRefDotN { get; }
     public float RPerpIncDotT { get; }
@@ -27,11 +29,12 @@ public class Contact
     private readonly Vector2 _rPerpIncident;
     private readonly Vector2 _rPerpReference;
     
-    public Contact(Vector2 point, Vector2 normal, Collider incidentCollider, Collider referenceCollider)
+    public Contact(Vector2 point, Vector2 normal, Collider incidentCollider, Collider referenceCollider, float collisionDepth)
     {
         IncidentCollider = incidentCollider;
         ReferenceCollider = referenceCollider;
-        Normal = normal; 
+        Normal = normal;
+        CollisionDepth = PhysicsWorld.PixelToMeter(collisionDepth);
         Tangent = new Vector2(normal.Y, -normal.X);
         Elasticity = (referenceCollider.Elasticity + incidentCollider.Elasticity) * 0.5f;
         StaticFriction = (referenceCollider.StaticFriction + incidentCollider.StaticFriction) * 0.5f;

@@ -6,7 +6,9 @@ namespace GameLib.Physics;
 
 public static class CollisionSolver
 {
-    public static void ResolveCollisions(List<Collider> activeColliders)
+    private const float BaumgarteFactor = 0.5f;
+    
+    public static void ResolveCollisions(List<Collider> activeColliders, float deltaTime)
     {
         var contacts = CollisionDetection.FindCollisions(activeColliders);
         foreach (var contact in contacts)
@@ -20,14 +22,15 @@ public static class CollisionSolver
             foreach (var contact in contacts)
             {
                 contact.CalculateVelocities();
-                ResolveContact(contact);
+                ResolveContact(contact, deltaTime);
             }
         }
     }
 
-    private static void ResolveContact(Contact contact)
+    private static void ResolveContact(Contact contact,  float deltaTime)
     {
-        var deltaNormalImpulse = (contact.TargetVelocity - contact.SeparatingVelocity) * contact.EffectiveMassN;
+        var baumgarteCorrection = BaumgarteFactor * contact.CollisionDepth / deltaTime;
+        var deltaNormalImpulse = (contact.TargetVelocity - contact.SeparatingVelocity + baumgarteCorrection) * contact.EffectiveMassN;
         var oldNormalImpulse = contact.AccumulatedNormalImpulse;
         contact.AccumulatedNormalImpulse = MathF.Max(0, oldNormalImpulse + deltaNormalImpulse);
         var normalImpulseMagnitude = contact.AccumulatedNormalImpulse - oldNormalImpulse;
